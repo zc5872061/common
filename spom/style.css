@@ -30,6 +30,18 @@ body {
   padding: 18px;
 }
 
+.home-link {
+  position: fixed;
+  z-index: 3;
+  top: 26px;
+  left: 28px;
+  color: var(--cyan);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.home-link:hover { color: #fff; }
+
 .intro, .controls, .viewport-wrap {
   border: 1px solid rgba(167, 222, 247, 0.15);
   border-radius: 22px;

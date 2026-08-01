@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="YN 技术随笔：记录实时图形与 Web 实验。" />
+    <title>技术随笔 · YN</title>
+    <style>
+      :root { --ink:#e9eeed; --muted:#91a39f; --line:rgba(220,233,229,.15); --accent:#9dd7c5; --deep:#071817; --panel:rgba(18,48,43,.32); }
+      * { box-sizing:border-box; }
+      html { scroll-behavior:smooth; }
+      body { margin:0; color:var(--ink); background:var(--deep); font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; }
+      a { color:inherit; text-decoration:none; }
+      main { min-height:100vh; padding:24px clamp(22px,5vw,72px); background:linear-gradient(140deg,#0b2925 0%,var(--deep) 58%); }
+      header, footer { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+      nav { display:flex; gap:20px; } nav a:hover { color:var(--accent); }
+      .brand { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-weight:700; letter-spacing:0; }
+      .hero { max-width:760px; padding:clamp(56px,9vh,92px) 0 42px; }
+      .eyebrow { margin:0 0 13px; color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+      h1, h2 { font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.05em; }
+      h1 { margin:0; font-size:clamp(38px,6vw,68px); line-height:1; }
+      .intro { max-width:560px; margin:16px 0 0; color:#bbcbc7; font-size:14px; line-height:1.75; }
+      .article-list { max-width:860px; border-top:1px solid var(--line); }
+      article { padding:38px 0 42px; border-bottom:1px solid var(--line); scroll-margin-top:25px; }
+      .article-meta { display:flex; gap:18px; color:var(--accent); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+      h2 { margin:13px 0 12px; font-size:clamp(25px,4vw,38px); line-height:1.15; }
+      article > p { max-width:700px; margin:0; color:var(--muted); font-size:14px; line-height:1.85; }
+      .back { display:inline-block; margin-top:25px; color:var(--accent); font-size:11px; }
+      footer { padding-top:20px; border-top:1px solid var(--line); letter-spacing:.03em; text-transform:none; }
+      @media (max-width:640px) { main { padding:19px; } header, footer { align-items:flex-start; flex-direction:column; gap:14px; } nav { gap:15px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="../index.html" aria-label="返回首页">YN</a>
+        <nav aria-label="页面导航"><a href="../index.html">← 返回主页</a><a href="#shell-spom">随笔目录</a></nav>
+      </header>
+      <section class="hero" aria-labelledby="title">
+        <p class="eyebrow">Field Notes · 03</p>
+        <h1 id="title">技术随笔</h1>
+        <p class="intro">把踩坑、推导和那些值得再次打开的实验，整理成短小的工作记录。</p>
+      </section>
+      <section class="article-list" aria-label="技术随笔正文">
+        <article id="shell-spom">
+          <div class="article-meta"><span>实时图形</span><span>06 min</span></div>
+          <h2>为什么 Shell SPOM 需要曲率感知</h2>
+          <p>平面 POM 的射线可以在纹理空间里前进，但当表面有曲率时，射线还会遇到真实的几何地平线。把曲率纳入覆盖率判断，才能让壳体边缘自然消失。这也是互动演示中“True Shell SPOM”与普通表面方法的关键区别。</p>
+          <a class="back" href="../index.html">← 返回主页</a>
+        </article>
+        <article id="shareable-web-experiment">
+          <div class="article-meta"><span>Web 工程</span><span>04 min</span></div>
+          <h2>把一个实验做成可分享的网页</h2>
+          <p>一个好的技术演示需要把加载状态、操作提示和结果解释放在同一个节奏里。交互不是装饰，而是帮助读者建立正确观察路径的说明文字。静态 HTML、相对路径和原生 JavaScript 足以让它同时服务于本地预览与 GitHub Pages。</p>
+          <a class="back" href="../index.html">← 返回主页</a>
+        </article>
+        <article id="height-field-surface">
+          <div class="article-meta"><span>实时图形</span><span>08 min</span></div>
+          <h2>高度场、法线与真实的表面感</h2>
+          <p>高度场决定的不只是表面起伏。它可以参与法线重建、颜色混合和粗糙度控制，最终让同一张贴图同时影响几何感与光照反馈。把这些关系拆开观察，材质调试会更容易复现。</p>
+          <a class="back" href="../index.html">← 返回主页</a>
+        </article>
+      </section>
+      <footer><span>© 2026 YN</span><span>Real-time graphics · DCC · Web</span></footer>
+    </main>
+  </body>
+</html>
