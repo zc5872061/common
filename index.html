@@ -3,20 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="实时图形、视觉计算与数字内容创作的技术测试。" />
-    <title>技术测试 · YN</title>
+    <meta name="description" content="记录实时图形、视觉计算与数字内容创作中的试验、方法与可复用的结论。" />
+    <title>技术随笔 · YN</title>
     <style>
-      :root { --ink:#e9eeed; --muted:#91a39f; --line:rgba(220,233,229,.15); --accent:#9dd7c5; --deep:#071817; }
+      :root { --ink:#e9eeed; --muted:#91a39f; --line:rgba(220,233,229,.15); --accent:#9dd7c5; --deep:#071817; --panel:rgba(18,48,43,.32); }
       * { box-sizing:border-box; }
       html { scroll-behavior:smooth; }
       body { margin:0; color:var(--ink); background:var(--deep); font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; }
       a { color:inherit; text-decoration:none; }
       main { min-height:100vh; padding:24px clamp(22px,5vw,72px); background:linear-gradient(140deg,#0b2925 0%,var(--deep) 58%); }
       header, footer { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
-      nav { display:flex; gap:22px; } nav a:hover, .card h2 a:hover { color:var(--accent); }
+      nav { display:flex; gap:22px; } nav a:hover, .card h2 a:hover, .essay h3 a:hover { color:var(--accent); }
       .brand { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-weight:700; letter-spacing:0; }
       .hero { max-width:680px; padding:clamp(58px,9vh,94px) 0 40px; }
-      .eyebrow, .status { margin:0 0 13px; color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+      .eyebrow, .status, .section-kicker { margin:0 0 13px; color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
       h1 { margin:0; font-family:Georgia,"Songti SC",serif; font-size:clamp(36px,5vw,64px); font-weight:400; letter-spacing:-.055em; line-height:1; }
       .intro { max-width:510px; margin:16px 0 0; color:#bbcbc7; font-size:14px; line-height:1.75; }
       .meta { display:grid; grid-template-columns:1fr auto auto; gap:20px; padding:13px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); color:var(--muted); font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
@@ -29,23 +29,45 @@
       .description { max-width:620px; margin:12px 0 0; color:var(--muted); font-size:12px; line-height:1.7; }
       .read { display:inline-block; margin-top:12px; color:var(--accent); font-size:11px; }
       .status { padding-top:2px; white-space:nowrap; }
+      .notes { max-width:860px; padding:62px 0 70px; }
+      .notes-head { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-bottom:25px; }
+      .notes-title { margin:0; font-family:Georgia,"Songti SC",serif; font-size:clamp(28px,4vw,42px); font-weight:400; letter-spacing:-.045em; }
+      .notes-copy { max-width:360px; margin:0; color:var(--muted); font-size:12px; line-height:1.7; text-align:right; }
+      .filters { display:flex; gap:8px; margin-bottom:15px; }
+      .filter { border:1px solid var(--line); border-radius:999px; padding:7px 12px; color:var(--muted); background:transparent; cursor:pointer; font:inherit; font-size:11px; }
+      .filter:hover, .filter.active { border-color:var(--accent); color:var(--deep); background:var(--accent); }
+      .essay-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+      .essay { min-height:190px; display:flex; flex-direction:column; padding:19px; border:1px solid var(--line); border-radius:15px; background:var(--panel); transition:transform .2s ease, border-color .2s ease; }
+      .essay:hover { transform:translateY(-3px); border-color:rgba(157,215,197,.55); }
+      .essay[hidden] { display:none; }
+      .essay-meta { display:flex; justify-content:space-between; color:var(--muted); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+      .essay h3 { margin:30px 0 8px; font-family:Georgia,"Songti SC",serif; font-size:19px; font-weight:400; line-height:1.25; }
+      .essay p { margin:0; color:var(--muted); font-size:12px; line-height:1.65; }
+      .essay-detail { margin-top:auto; padding-top:17px; color:var(--accent); font-size:11px; }
+      .essay-detail summary { cursor:pointer; list-style:none; }
+      .essay-detail summary::-webkit-details-marker { display:none; }
+      .essay-detail[open] summary { margin-bottom:9px; }
+      .essay-detail[open] p { color:#b8c8c4; }
       footer { padding-top:20px; border-top:1px solid var(--line); letter-spacing:.03em; text-transform:none; }
-      @media (max-width:760px) { main { padding:19px; } .meta { grid-template-columns:1fr auto; } .meta span:last-child { grid-column:1/-1; } .card { grid-template-columns:32px minmax(0,1fr); gap:13px; } .status { grid-column:2; padding-top:0; } footer { align-items:flex-start; flex-direction:column; gap:12px; } }
+      @media (max-width:760px) { main { padding:19px; } .meta { grid-template-columns:1fr auto; } .meta span:last-child { grid-column:1/-1; } .card { grid-template-columns:32px minmax(0,1fr); gap:13px; } .status { grid-column:2; padding-top:0; } .notes-head { display:block; } .notes-copy { margin-top:12px; text-align:left; } .essay-grid { grid-template-columns:1fr; } footer { align-items:flex-start; flex-direction:column; gap:12px; } }
     </style>
   </head>
   <body>
     <main>
       <header>
-        <a class="brand" href="./" aria-label="技术测试首页">YN</a>
-        <nav aria-label="主导航"><a href="#notes">笔记</a></nav>
+        <a class="brand" href="./" aria-label="技术实验首页">YN</a>
+        <nav aria-label="主导航"><a href="#projects">项目</a><a href="#notes">技术随笔</a></nav>
       </header>
+
       <section class="hero" aria-labelledby="title">
         <p class="eyebrow">Technical Notes · 2026</p>
-        <h1 id="title">技术测试</h1>
+        <h1 id="title">技术随笔</h1>
         <p class="intro">记录实时图形、视觉计算与数字内容创作中的试验、方法与可复用的结论。</p>
       </section>
-      <section class="meta" aria-label="索引信息"><span>全部文章</span><span>01 篇</span><span>持续更新</span></section>
-      <section class="list" id="notes" aria-label="技术文章列表">
+
+      <section class="meta" aria-label="索引信息"><span>全部内容</span><span>01 个项目 · 03 篇随笔</span><span>持续更新</span></section>
+
+      <section class="list" id="projects" aria-label="技术项目列表">
         <article class="card">
           <span class="id">01</span>
           <div>
@@ -58,7 +80,49 @@
           <span class="status">已发布</span>
         </article>
       </section>
+
+      <section class="notes" id="notes" aria-labelledby="notes-title">
+        <div class="notes-head">
+          <div><p class="section-kicker">Field Notes · 03</p><h2 class="notes-title" id="notes-title">技术随笔</h2></div>
+          <p class="notes-copy">把踩坑、推导和那些值得再次打开的实验，整理成短小的工作记录。</p>
+        </div>
+        <div class="filters" role="group" aria-label="随笔分类">
+          <button class="filter active" type="button" data-filter="all">全部</button>
+          <button class="filter" type="button" data-filter="graphics">实时图形</button>
+          <button class="filter" type="button" data-filter="web">Web 工程</button>
+        </div>
+        <div class="essay-grid">
+          <article class="essay" data-category="graphics">
+            <div class="essay-meta"><span>实时图形</span><span>06 min</span></div>
+            <h3><a href="#notes">为什么 Shell SPOM 需要曲率感知</a></h3>
+            <p>从平面视差遮蔽到曲面轮廓，梳理壳体方法里最容易被忽略的可见性问题。</p>
+            <details class="essay-detail"><summary>展开随笔 →</summary><p>平面 POM 的射线可以在纹理空间里前进，但当表面有曲率时，射线还会遇到真实的几何地平线。把曲率纳入覆盖率判断，才能让壳体边缘自然消失。</p></details>
+          </article>
+          <article class="essay" data-category="web">
+            <div class="essay-meta"><span>Web 工程</span><span>04 min</span></div>
+            <h3><a href="#notes">把一个实验做成可分享的网页</a></h3>
+            <p>关于交互演示的加载、说明与控制：让技术细节先被看懂，再被深入研究。</p>
+            <details class="essay-detail"><summary>展开随笔 →</summary><p>一个好的技术演示需要把加载状态、操作提示和结果解释放在同一个节奏里。交互不是装饰，而是帮助读者建立正确观察路径的说明文字。</p></details>
+          </article>
+          <article class="essay" data-category="graphics">
+            <div class="essay-meta"><span>实时图形</span><span>08 min</span></div>
+            <h3><a href="#notes">高度场、法线与真实的表面感</a></h3>
+            <p>一次材质实验的记录：高度贴图如何同时影响轮廓、光照和材质的粗糙度。</p>
+            <details class="essay-detail"><summary>展开随笔 →</summary><p>高度场决定的不只是表面起伏。它可以参与法线重建、颜色混合和粗糙度控制，最终让同一张贴图同时影响几何感与光照反馈。</p></details>
+          </article>
+        </div>
+      </section>
+
       <footer><span>© 2026 YN</span><span>Real-time graphics · DCC · Web</span></footer>
     </main>
+    <script>
+      const filters = document.querySelectorAll('.filter');
+      const essays = document.querySelectorAll('.essay');
+      filters.forEach((filter) => filter.addEventListener('click', () => {
+        filters.forEach((item) => item.classList.toggle('active', item === filter));
+        const category = filter.dataset.filter;
+        essays.forEach((essay) => { essay.hidden = category !== 'all' && essay.dataset.category !== category; });
+      }));
+    </script>
   </body>
 </html>
