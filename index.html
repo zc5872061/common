@@ -3,43 +3,62 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Common GitHub Pages site" />
-    <title>Common</title>
+    <meta name="description" content="实时图形、视觉计算与数字内容创作的技术测试。" />
+    <title>技术测试 · YN</title>
     <style>
-      :root { color-scheme: dark; }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        padding: 24px;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: #f8fafc;
-        background: radial-gradient(circle at top, #243b68 0%, #0f172a 48%, #020617 100%);
-      }
-      main { width: min(680px, 100%); text-align: center; }
-      h1 { margin: 0; font-size: clamp(2.5rem, 10vw, 5rem); letter-spacing: -0.06em; }
-      p { margin: 20px 0 0; color: #cbd5e1; font-size: clamp(1rem, 3vw, 1.2rem); line-height: 1.7; }
-      .badge {
-        display: inline-block;
-        margin-bottom: 22px;
-        padding: 7px 12px;
-        border: 1px solid #60a5fa66;
-        border-radius: 999px;
-        color: #bfdbfe;
-        background: #1d4ed833;
-        font-size: .85rem;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-      }
+      :root { --ink:#e9eeed; --muted:#91a39f; --line:rgba(220,233,229,.15); --accent:#9dd7c5; --deep:#071817; }
+      * { box-sizing:border-box; }
+      html { scroll-behavior:smooth; }
+      body { margin:0; color:var(--ink); background:var(--deep); font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; }
+      a { color:inherit; text-decoration:none; }
+      main { min-height:100vh; padding:24px clamp(22px,5vw,72px); background:linear-gradient(140deg,#0b2925 0%,var(--deep) 58%); }
+      header, footer { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+      nav { display:flex; gap:22px; } nav a:hover, .card h2 a:hover { color:var(--accent); }
+      .brand { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-weight:700; letter-spacing:0; }
+      .hero { max-width:680px; padding:clamp(58px,9vh,94px) 0 40px; }
+      .eyebrow, .status { margin:0 0 13px; color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+      h1 { margin:0; font-family:Georgia,"Songti SC",serif; font-size:clamp(36px,5vw,64px); font-weight:400; letter-spacing:-.055em; line-height:1; }
+      .intro { max-width:510px; margin:16px 0 0; color:#bbcbc7; font-size:14px; line-height:1.75; }
+      .meta { display:grid; grid-template-columns:1fr auto auto; gap:20px; padding:13px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); color:var(--muted); font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
+      .list { max-width:860px; border-bottom:1px solid var(--line); }
+      .card { display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:18px; padding:29px 0; }
+      .id, .stack { color:var(--accent); font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
+      .stack { margin:0 0 9px; color:var(--muted); }
+      h2 { margin:0; font-family:Georgia,"Songti SC",serif; font-size:24px; font-weight:400; letter-spacing:-.035em; line-height:1.1; }
+      .subtitle { margin:6px 0 0; color:#b8c8c4; font-size:12px; }
+      .description { max-width:620px; margin:12px 0 0; color:var(--muted); font-size:12px; line-height:1.7; }
+      .read { display:inline-block; margin-top:12px; color:var(--accent); font-size:11px; }
+      .status { padding-top:2px; white-space:nowrap; }
+      footer { padding-top:20px; border-top:1px solid var(--line); letter-spacing:.03em; text-transform:none; }
+      @media (max-width:760px) { main { padding:19px; } .meta { grid-template-columns:1fr auto; } .meta span:last-child { grid-column:1/-1; } .card { grid-template-columns:32px minmax(0,1fr); gap:13px; } .status { grid-column:2; padding-top:0; } footer { align-items:flex-start; flex-direction:column; gap:12px; } }
     </style>
   </head>
   <body>
     <main>
-      <span class="badge">GitHub Pages</span>
-      <h1>Common</h1>
-      <p>站点已就绪。现在可以在此继续构建你的内容。</p>
+      <header>
+        <a class="brand" href="./" aria-label="技术测试首页">YN</a>
+        <nav aria-label="主导航"><a href="#notes">笔记</a></nav>
+      </header>
+      <section class="hero" aria-labelledby="title">
+        <p class="eyebrow">Technical Notes · 2026</p>
+        <h1 id="title">技术测试</h1>
+        <p class="intro">记录实时图形、视觉计算与数字内容创作中的试验、方法与可复用的结论。</p>
+      </section>
+      <section class="meta" aria-label="索引信息"><span>全部文章</span><span>01 篇</span><span>持续更新</span></section>
+      <section class="list" id="notes" aria-label="技术文章列表">
+        <article class="card">
+          <span class="id">01</span>
+          <div>
+            <p class="stack">WebGPU · Three.js · TSL</p>
+            <h2><a href="./spom/">Shell SPOM</a></h2>
+            <p class="subtitle">曲面壳体轮廓</p>
+            <p class="description">在曲面上追逐高度场，并让未命中轮廓的像素自然消隐。记录从形体定义到实时渲染的实现过程。</p>
+            <a class="read" href="./spom/">打开互动演示 →</a>
+          </div>
+          <span class="status">已发布</span>
+        </article>
+      </section>
+      <footer><span>© 2026 YN</span><span>Real-time graphics · DCC · Web</span></footer>
     </main>
   </body>
 </html>

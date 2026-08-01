@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three.js WebGPU Shell SPOM</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="intro">
+        <p class="eyebrow">THREE.JS · WEBGPU · TSL</p>
+        <h1>SPOM<br /><em>曲面壳体轮廓</em></h1>
+        <p class="lead">
+          左侧是普通表面法线；中间是高密度顶点位移；右侧是真 Shell SPOM：圆柱基础体外有一层最大高度壳体，片元沿高度场追踪并在越过曲面地平线时裁剪。
+        </p>
+        <p class="note">
+          右侧没有 Fin。轮廓来自“膨胀 Shell + 曲率感知 POM”，参考 threejs-silhouette-pom 的 curved silhouette 方法。
+        </p>
+      </section>
+
+      <section class="viewport-wrap">
+        <canvas id="scene" aria-label="Three.js WebGPU Shell SPOM comparison"></canvas>
+        <div class="legend legend-pom"><b>普通表面</b><span>无轮廓视差</span></div>
+        <div class="legend legend-vert"><b>Vertex 位移</b><span>依赖高密网格</span></div>
+        <div class="legend legend-spom"><b>True Shell SPOM</b><span>曲面地平线裁剪</span></div>
+        <div class="hint">拖拽旋转 · 滚轮缩放</div>
+      </section>
+
+      <aside class="controls">
+        <div class="model-row" aria-label="测试模型">
+          <button class="model active" data-model="cylinder">圆柱</button>
+          <button class="model" data-model="sphere">Sphere</button>
+        </div>
+        <label>
+          <span>高度强度（世界单位）</span>
+          <output id="heightValue">0.18</output>
+          <input id="height" type="range" min="0.02" max="0.34" step="0.01" value="0.18" />
+        </label>
+        <label>
+          <span>Shell 最大步数</span>
+          <output id="stepsValue">20</output>
+          <input id="steps" type="range" min="8" max="40" step="1" value="20" />
+        </label>
+        <label class="toggle">
+          <input id="autoRotate" type="checkbox" checked />
+          <span>自动旋转</span>
+        </label>
+        <label class="toggle">
+          <input id="wireframe" type="checkbox" />
+          <span>显示 Wireframe</span>
+        </label>
+        <button id="reset">重置视角</button>
+        <div class="readout">
+          <strong>如何看效果</strong>
+          <p>把视角转到侧面。左柱仍是圆滑轮廓；中间依赖顶点密度；右柱的高度场沿圆柱曲率追踪，未命中的壳体像素会被裁掉。</p>
+        </div>
+      </aside>
+    </main>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.webgpu.js",
+          "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.webgpu.js",
+          "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.tsl.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
