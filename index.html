@@ -43,11 +43,8 @@
       .essay-meta { display:flex; justify-content:space-between; color:var(--muted); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
       .essay h3 { margin:30px 0 8px; font-family:Georgia,"Songti SC",serif; font-size:19px; font-weight:400; line-height:1.25; }
       .essay p { margin:0; color:var(--muted); font-size:12px; line-height:1.65; }
-      .essay-detail { margin-top:auto; padding-top:17px; color:var(--accent); font-size:11px; }
-      .essay-detail summary { cursor:pointer; list-style:none; }
-      .essay-detail summary::-webkit-details-marker { display:none; }
-      .essay-detail[open] summary { margin-bottom:9px; }
-      .essay-detail[open] p { color:#b8c8c4; }
+      .essay-detail { display:inline-block; margin-top:auto; padding-top:17px; color:var(--accent); font-size:11px; }
+      .essay-detail:hover { text-decoration:underline; }
       footer { padding-top:20px; border-top:1px solid var(--line); letter-spacing:.03em; text-transform:none; }
       @media (max-width:760px) { main { padding:19px; } .meta { grid-template-columns:1fr auto; } .meta span:last-child { grid-column:1/-1; } .card { grid-template-columns:32px minmax(0,1fr); gap:13px; } .status { grid-column:2; padding-top:0; } .notes-head { display:block; } .notes-copy { margin-top:12px; text-align:left; } .essay-grid { grid-template-columns:1fr; } footer { align-items:flex-start; flex-direction:column; gap:12px; } }
     </style>
@@ -94,27 +91,27 @@
         <div class="essay-grid">
           <article class="essay" data-category="graphics">
             <div class="essay-meta"><span>实时图形</span><span>18 min</span></div>
-            <h3><a href="./notes/pbr-specular-algorithms.html">PBR 高光算法综述</a></h3>
+            <h3><a href="./notes/pbr-specular-algorithms.html" target="_blank" rel="noopener">PBR 高光算法综述</a></h3>
             <p>系统梳理镜面 BRDF 的分布函数、几何项、菲涅尔、多重散射、各向异性与区域光近似。</p>
-            <details class="essay-detail"><summary>展开随笔 →</summary><p>从微表面理论出发，逐一拆解 GGX/GTR/各向异性/Charlie 等法线分布、Smith 几何项、Schlick 与球形高斯菲涅尔，以及多重散射补偿与高光抗锯齿，给出公式与选型建议。</p></details>
+            <a class="essay-detail" href="./notes/pbr-specular-algorithms.html" target="_blank" rel="noopener">阅读全文 →</a>
           </article>
           <article class="essay" data-category="graphics">
             <div class="essay-meta"><span>实时图形</span><span>06 min</span></div>
-            <h3><a href="./notes/index.html#shell-spom">为什么 Shell SPOM 需要曲率感知</a></h3>
+            <h3><a href="./notes/index.html#shell-spom" target="_blank" rel="noopener">为什么 Shell SPOM 需要曲率感知</a></h3>
             <p>从平面视差遮蔽到曲面轮廓，梳理壳体方法里最容易被忽略的可见性问题。</p>
-            <details class="essay-detail"><summary>展开随笔 →</summary><p>平面 POM 的射线可以在纹理空间里前进，但当表面有曲率时，射线还会遇到真实的几何地平线。把曲率纳入覆盖率判断，才能让壳体边缘自然消失。</p></details>
+            <a class="essay-detail" href="./notes/index.html#shell-spom" target="_blank" rel="noopener">阅读全文 →</a>
           </article>
           <article class="essay" data-category="web">
             <div class="essay-meta"><span>Web 工程</span><span>04 min</span></div>
-            <h3><a href="./notes/index.html#shareable-web-experiment">把一个实验做成可分享的网页</a></h3>
+            <h3><a href="./notes/index.html#shareable-web-experiment" target="_blank" rel="noopener">把一个实验做成可分享的网页</a></h3>
             <p>关于交互演示的加载、说明与控制：让技术细节先被看懂，再被深入研究。</p>
-            <details class="essay-detail"><summary>展开随笔 →</summary><p>一个好的技术演示需要把加载状态、操作提示和结果解释放在同一个节奏里。交互不是装饰，而是帮助读者建立正确观察路径的说明文字。</p></details>
+            <a class="essay-detail" href="./notes/index.html#shareable-web-experiment" target="_blank" rel="noopener">阅读全文 →</a>
           </article>
           <article class="essay" data-category="graphics">
             <div class="essay-meta"><span>实时图形</span><span>08 min</span></div>
-            <h3><a href="./notes/index.html#height-field-surface">高度场、法线与真实的表面感</a></h3>
+            <h3><a href="./notes/index.html#height-field-surface" target="_blank" rel="noopener">高度场、法线与真实的表面感</a></h3>
             <p>一次材质实验的记录：高度贴图如何同时影响轮廓、光照和材质的粗糙度。</p>
-            <details class="essay-detail"><summary>展开随笔 →</summary><p>高度场决定的不只是表面起伏。它可以参与法线重建、颜色混合和粗糙度控制，最终让同一张贴图同时影响几何感与光照反馈。</p></details>
+            <a class="essay-detail" href="./notes/index.html#height-field-surface" target="_blank" rel="noopener">阅读全文 →</a>
           </article>
         </div>
       </section>
