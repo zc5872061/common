@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="YN 技术随笔：为什么 Shell SPOM（壳体视差遮蔽映射）需要曲率感知——从平面视差遮蔽到曲面轮廓，梳理壳体方法里最容易被忽略的可见性问题。" />
+    <title>为什么 Shell SPOM 需要曲率感知 · YN 技术随笔</title>
+    <style>
+      :root { --ink:#e9eeed; --muted:#91a39f; --line:rgba(220,233,229,.15); --accent:#9dd7c5; --deep:#071817; --panel:rgba(18,48,43,.32); }
+      * { box-sizing:border-box; }
+      html { scroll-behavior:smooth; }
+      body { margin:0; color:var(--ink); background:var(--deep); font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.75; }
+      a { color:inherit; text-decoration:none; }
+      main { min-height:100vh; padding:24px clamp(22px,5vw,72px); background:linear-gradient(140deg,#0b2925 0%,var(--deep) 58%); max-width:920px; margin:0 auto; }
+      header, footer { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+      nav { display:flex; gap:20px; } nav a:hover { color:var(--accent); }
+      .brand { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-weight:700; }
+      .hero { max-width:760px; padding:clamp(48px,9vh,86px) 0 30px; }
+      .eyebrow { margin:0 0 13px; color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+      h1 { margin:0; font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.05em; font-size:clamp(34px,6vw,58px); line-height:1.02; }
+      .intro { max-width:640px; margin:16px 0 0; color:#bbcbc7; font-size:14px; }
+      .doc { max-width:760px; }
+      h2 { font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.04em; font-size:clamp(22px,4vw,32px); margin:52px 0 14px; padding-top:18px; border-top:1px solid var(--line); }
+      h3 { font-family:Georgia,"Songti SC",serif; font-weight:400; font-size:18px; margin:26px 0 8px; color:#cfe6dd; }
+      p { color:#c3d3cf; font-size:14px; }
+      .note { border-left:2px solid var(--accent); padding:2px 0 2px 16px; color:var(--muted); font-size:13px; margin:14px 0; }
+      .eq { display:block; margin:14px 0; padding:13px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; font-family:"SF Mono",Consolas,Menlo,monospace; font-size:12.5px; color:#dff3ec; overflow-x:auto; white-space:pre; }
+      code { font-family:"SF Mono",Consolas,Menlo,monospace; font-size:12px; color:#dff3ec; background:var(--panel); padding:1px 5px; border-radius:5px; }
+      table { width:100%; border-collapse:collapse; margin:18px 0; font-size:12.5px; color:#c3d3cf; }
+      th, td { text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top; }
+      th { color:var(--accent); font-weight:700; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+      .tag { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 9px; font-size:10px; color:var(--muted); letter-spacing:.05em; margin-right:6px; }
+      .refs { font-size:12.5px; color:var(--muted); }
+      .refs li { margin:6px 0; }
+      ul.tight { font-size:14px; color:#c3d3cf; }
+      ul.tight li { margin:6px 0; }
+      footer { padding-top:24px; margin-top:40px; border-top:1px solid var(--line); letter-spacing:.03em; text-transform:none; }
+      .back { display:inline-block; margin-top:22px; color:var(--accent); font-size:11px; }
+      .kicker { color:var(--accent); font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="../index.html" aria-label="返回首页">YN</a>
+        <nav aria-label="页面导航"><a href="../index.html">← 返回主页</a><a href="./index.html">随笔目录</a></nav>
+      </header>
+
+      <section class="hero" aria-labelledby="title">
+        <p class="eyebrow">Field Notes · 04 · 实时图形</p>
+        <h1 id="title">为什么 Shell SPOM 需要曲率感知</h1>
+        <p class="intro">平面视差遮蔽映射的射线可以在纹理空间里一路前进，但一旦表面有曲率，射线还会撞上真实的几何地平线。本文从 POM 的基本假设出发，说明"壳体（shell）"方法的可见性问题，以及为什么曲率感知的覆盖率判断，才能让壳体边缘自然消失。</p>
+      </section>
+
+      <article class="doc">
+        <h2 id="pom">一、视差映射的前提：一张平坦的纹理平面</h2>
+        <p>视差映射（Parallax Mapping）的直觉很简单：把高度图当作表面的"位移"，视线打到表面时，根据该点的高度把采样坐标沿视线方向偏移，制造出起伏的假象。它只修改 <strong>UV 采样位置</strong>，不改变任何几何。</p>
+        <span class="eq">uv' = uv + ( height(uv) · (eyeDir.xy / eyeDir.z) ) · scale</span>
+        <p>这个公式成立的隐含假设是：<strong>表面是平面</strong>，视线在切线空间里的方向恒定，所以可以用高度值线性推算出偏移量。平面假设一旦被打破，偏移方向就错了——凹面会被"穿"到背面，凸面会漂移。</p>
+
+        <h2 id="pom-step">二、视差遮蔽映射（POM）：在纹理空间里前进</h2>
+        <p>视差遮蔽映射（Parallax Occlusion Mapping，Tatarchuk 2006）把上面的单次偏移改成<strong>步进求交</strong>：从视线进入表面的一点开始，沿视线方向在纹理空间里逐段前进，每走一步比较"视线深度"与"高度场深度"，找到第一次视线穿入高度场的位置，就认为这是可见的遮蔽点。</p>
+        <span class="eq">for step in 0..N:
+    rayDepth   = -viewDir.z * t
+    sampleH    = tex(heightMap, uv + viewDir.xy * t)
+    if sampleH &gt; rayDepth:  → 找到交点（线性插值细化）</span>
+        <p>步数越多，台阶感越弱。常见做法是前 N/2 步用线性步长快速逼近，后 N/2 步用二分细化。POM 是目前"纯贴图假象"里质量最高的方案之一，代价是可以接受的循环次数。</p>
+        <p class="note">关键点：POM 的射线是在<strong>纹理空间（切线空间）</strong>里算的。切线空间是逐像素从表面法线、切线、副切线构造的——它把"当前像素所在的小块"当成了平面。</p>
+
+        <h2 id="curvature">三、曲率带来的问题：地平线在哪里？</h2>
+        <p>当表面是球面、管道、地形这类<strong>曲率明显</strong>的形体时，切线空间只在像素邻域内近似成立。两个直接的后果：</p>
+        <ul class="tight">
+          <li><strong>射线方向失真</strong>：视线在全局空间是一条直线，但在逐像素变化的切线空间里，它被"掰弯"了。步进越长，累计误差越大，UV 会漂移到错误的位置。</li>
+          <li><strong>几何地平线被忽略</strong>：平面 POM 假设射线总能前进到某个高度场交点。但在曲面上，视线可能先被<strong>真实的几何轮廓（silhouette / horizon）</strong>挡住——比如球体的边缘。几何上都看不到的地方，纹理假象却还在画，于是出现"材质溢出到轮廓外"或"边缘像素死活不消失"。</li>
+        </ul>
+        <p>后者才是"壳体 SPOM"真正要解决的问题：<strong>一个像素到底在不在壳体的可见范围内。</strong></p>
+
+        <h2 id="shell">四、壳体（Shell）方法：把高度场变成一层壳</h2>
+        <p>壳体方法（Silhouette-aware POM / Shell SPOM）的思路：不再把高度场当成"贴在表面上的贴图"，而是把它当作<strong>沿法线方向挤出的一层实体壳</strong>。渲染时逐像素判断：视线是否穿过这层壳；穿过的地方显示高度场采样，没穿过的地方让像素自然消隐。</p>
+        <span class="eq">coverage(p) = 1,  视线在像素 p 处穿过壳体
+              = 0,  视线在壳体之外（被轮廓裁掉）</span>
+        <p>覆盖率（coverage）是这个方法的核心输出。只要 coverage 判断得准，壳体边缘就能干净利落地"消失"，而不是像普通 POM 那样在轮廓处漏出贴图。</p>
+
+        <h2 id="why-curvature">五、为什么覆盖率的计算必须感知曲率</h2>
+        <p>如果忽略曲率，覆盖率会用"平面化"的简化方式估算——比如只比较视线与高度场在切线空间里的深度。这在低曲率表面够用，一旦曲率上来：</p>
+        <ul class="tight">
+          <li><strong>覆盖率被高估</strong>：平面假设下"应该能看到"的像素，实际上被凸面的真实轮廓挡掉了，于是壳体边缘出现一圈多余的贴图残影。</li>
+          <li><strong>覆盖率被低估</strong>：凹面/朝向视线的区域，平面假设过早判定"不可见"，壳体会出现"镂空"或闪烁。</li>
+          <li><strong>轮廓位置抖动</strong>：在动画或摄像机移动时，错误的覆盖率会让壳体边缘在相邻帧之间跳变，产生明显的"呼吸感"。</li>
+        </ul>
+        <p>曲率感知的做法，是把<strong>几何曲率（表面曲率张量）</strong>纳入覆盖率判断：根据视线方向与局部曲率，估计"真实几何地平线"的方位角，再判断视线是否越过它。等价于在每个像素处，把"平面地平线"修正为"曲面地平线"。</p>
+        <span class="eq">horizon_curved ≈ horizon_flat + κ · (视线偏离法线的分量)
+coverage = 1,  若视线角 &gt; horizon_curved</span>
+        <p>其中 <code>κ</code> 是主曲率或平均曲率（可从高度场的二阶导数估计）。曲率越大，修正量越大，轮廓就越贴近真实几何。</p>
+
+        <h2 id="practical">六、工程实现上的几个要点</h2>
+        <table>
+          <tr><th>环节</th><th>做法</th><th>目的</th></tr>
+          <tr><td>曲率来源</td><td>高度场二阶导 / 几何曲率贴图</td><td>提供 κ，可在像素着色器里解析或查表</td></tr>
+          <tr><td>覆盖率计算</td><td>视线-曲面地平线比较</td><td>让壳体边缘随曲率正确收束</td></tr>
+          <tr><td>抗锯齿</td><td>覆盖率做平滑步长 / 多采样</td><td>避免轮廓处 1px 级闪烁</td></tr>
+          <tr><td>降级方案</td><td>曲率较大时回退到平面 POM</td><td>控制成本，稳定帧率</td></tr>
+        </table>
+        <p class="note">本仓库的 <a href="../spom/index.html" style="color:var(--accent)">Shell SPOM 互动演示</a> 里，"True Shell SPOM"与普通表面方法的关键差别，就在于这一步曲率感知的覆盖率判断——同样的高度场，前者在曲面轮廓处干净消隐，后者会漏出贴图。</p>
+
+        <h2 id="summary">七、小结</h2>
+        <p>平面 POM 的射线可以在纹理空间里前进，但那是建立在"表面平坦"的假设上。曲率破坏了切线空间的一致性，也让"几何地平线"不再是平面地平线。Shell SPOM 把问题从"找贴图交点"升级为"判断壳体可见性"，而这一判断必须感知曲率——否则壳体边缘永远无法自然地贴合真实轮廓。这也是所有"贴图冒充几何"的方法（视差、壳体、深度浮雕）在曲面上的共同功课。</p>
+
+        <h2 id="refs">参考</h2>
+        <ul class="refs">
+          <li>Kaneko et al. (2001) <em>Detailed Shape Representation with Parallax Mapping</em></li>
+          <li>Tatarchuk (2006) <em>Practical Parallax Occlusion Mapping</em></li>
+          <li>SkyeShark <em>threejs-silhouette-pom</em>（本演示引用的 POM 参考实现）</li>
+          <li>Yannick Bodson / 各类 curvature-aware POM 实验笔记</li>
+        </ul>
+
+        <a class="back" href="./index.html">← 返回随笔目录</a>
+      </article>
+
+      <footer><span>© 2026 YN</span><span>Real-time graphics · DCC · Web</span></footer>
+    </main>
+  </body>
+</html>

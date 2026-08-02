@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="YN 技术随笔：高度场、法线与真实的表面感——一次材质实验的记录：高度贴图如何同时影响轮廓、光照和材质的粗糙度。" />
+    <title>高度场、法线与真实的表面感 · YN 技术随笔</title>
+    <style>
+      :root { --ink:#e9eeed; --muted:#91a39f; --line:rgba(220,233,229,.15); --accent:#9dd7c5; --deep:#071817; --panel:rgba(18,48,43,.32); }
+      * { box-sizing:border-box; }
+      html { scroll-behavior:smooth; }
+      body { margin:0; color:var(--ink); background:var(--deep); font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.75; }
+      a { color:inherit; text-decoration:none; }
+      main { min-height:100vh; padding:24px clamp(22px,5vw,72px); background:linear-gradient(140deg,#0b2925 0%,var(--deep) 58%); max-width:920px; margin:0 auto; }
+      header, footer { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+      nav { display:flex; gap:20px; } nav a:hover { color:var(--accent); }
+      .brand { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-weight:700; }
+      .hero { max-width:760px; padding:clamp(48px,9vh,86px) 0 30px; }
+      .eyebrow { margin:0 0 13px; color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+      h1 { margin:0; font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.05em; font-size:clamp(34px,6vw,58px); line-height:1.02; }
+      .intro { max-width:640px; margin:16px 0 0; color:#bbcbc7; font-size:14px; }
+      .doc { max-width:760px; }
+      h2 { font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.04em; font-size:clamp(22px,4vw,32px); margin:52px 0 14px; padding-top:18px; border-top:1px solid var(--line); }
+      h3 { font-family:Georgia,"Songti SC",serif; font-weight:400; font-size:18px; margin:26px 0 8px; color:#cfe6dd; }
+      p { color:#c3d3cf; font-size:14px; }
+      .note { border-left:2px solid var(--accent); padding:2px 0 2px 16px; color:var(--muted); font-size:13px; margin:14px 0; }
+      .eq { display:block; margin:14px 0; padding:13px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; font-family:"SF Mono",Consolas,Menlo,monospace; font-size:12.5px; color:#dff3ec; overflow-x:auto; white-space:pre; }
+      code { font-family:"SF Mono",Consolas,Menlo,monospace; font-size:12px; color:#dff3ec; background:var(--panel); padding:1px 5px; border-radius:5px; }
+      table { width:100%; border-collapse:collapse; margin:18px 0; font-size:12.5px; color:#c3d3cf; }
+      th, td { text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top; }
+      th { color:var(--accent); font-weight:700; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+      .tag { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 9px; font-size:10px; color:var(--muted); letter-spacing:.05em; margin-right:6px; }
+      .refs { font-size:12.5px; color:var(--muted); }
+      .refs li { margin:6px 0; }
+      ul.tight { font-size:14px; color:#c3d3cf; }
+      ul.tight li { margin:6px 0; }
+      footer { padding-top:24px; margin-top:40px; border-top:1px solid var(--line); letter-spacing:.03em; text-transform:none; }
+      .back { display:inline-block; margin-top:22px; color:var(--accent); font-size:11px; }
+      .kicker { color:var(--accent); font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="../index.html" aria-label="返回首页">YN</a>
+        <nav aria-label="页面导航"><a href="../index.html">← 返回主页</a><a href="./index.html">随笔目录</a></nav>
+      </header>
+
+      <section class="hero" aria-labelledby="title">
+        <p class="eyebrow">Field Notes · 04 · 实时图形</p>
+        <h1 id="title">高度场、法线与真实的表面感</h1>
+        <p class="intro">一次材质实验的记录。高度贴图决定的远不只是表面起伏：它可以参与法线重建、颜色混合和粗糙度控制，最终让同一张贴图同时影响几何感与光照反馈。把这些关系拆开观察，材质调试会更容易复现。</p>
+      </section>
+
+      <article class="doc">
+        <h2 id="what">一、高度场到底存了什么</h2>
+        <p>高度场（height field）就是一张单通道贴图，每个纹素记录一个"抬升量"：0 表示落在基准面，1 表示抬到最高。它本身不发光、不着色，只是一个<strong>标量场</strong>。</p>
+        <span class="eq">H(u, v) ∈ [0, 1]   —— 表面上每一点的相对高度</span>
+        <p>值本身不产生"表面感"，表面感来自<strong>它的一阶和二阶变化</strong>：一阶变化（梯度）决定朝向与明暗，二阶变化（曲率）决定轮廓与转折。理解这一点，是复用同一张高度图的前提。</p>
+
+        <h2 id="normal">二、从高度重建法线</h2>
+        <p>法线贴图是"造好的"结果，而高度场是"原始数据"——只要高度场在，法线随时可以重建，且与高度严格自洽。最常用的做法是<strong>有限差分</strong>：</p>
+        <span class="eq">n = normalize( (−dh/dx, −dh/dy, 1) )
+   其中 dh/dx ≈ H(x+1, y) − H(x−1, y)   （Sobel 加权更稳）</span>
+        <p>相比直接用美术画的法线贴图，从高度重建的法线有一个好处：<strong>永远不会和高度"打架"</strong>——凹陷的地方法线必然朝下，凸起的地方必然朝上。这也是许多 PBR 工作流（如 Substance、SD）的底层逻辑：高度图是源，法线是派生物。</p>
+        <p class="note">注意：纯有限差分会放大高频噪声，采样前先对高度做一次高斯模糊，或用 Sobel 滤波替代中心差分，得到的法线更干净。</p>
+
+        <h2 id="color">三、高度参与颜色混合</h2>
+        <p>同一张高度图还能充当"地形分层"的权重：高度低处显示一种材质，高处显示另一种，中间按高度插值。</p>
+        <span class="eq">color = mix(albedo_low, albedo_high, smoothstep(h0, h1, H))</span>
+        <p>配合法线做<strong>细节混合</strong>（按高度混合两套法线/粗糙度），能在过渡带避免明显的"贴图接缝"。这也是为什么很多材质只用一张高度图，就能同时回答"表面长什么样"和"表面是什么材质"两个问题。</p>
+
+        <h2 id="roughness">四、高度与粗糙度的关系</h2>
+        <p>更微妙的是，高度场的<strong>斜率</strong>可以直接影响粗糙度：坡度大的地方（陡峭、多细节）通常在视觉上更"糙"，坡度平缓的地方更"滑"。</p>
+        <span class="eq">roughness' = roughness + slope_weight · (1 − |n·up|)
+        （|n·up| 越小 = 坡度越大 = 越糙）</span>
+        <p>这样做的效果是：同一张贴图里，陡峭的岩石面自动获得更宽的高光，平坦的水面保持锐利反光。几何信息（坡度）被翻译成了光照参数（粗糙度），表面感的"一致性"就出来了。</p>
+
+        <h2 id="silhouette">五、轮廓：高度场影响几何感的那一面</h2>
+        <p>严格说，真实几何的轮廓只能由网格位移产生。但结合上一篇提到的壳体/视差方法，高度场可以让<strong>视觉轮廓</strong>也跟着起伏：视线与高度场求交，边缘像素按覆盖与否裁掉或保留，表面轮廓就有了"起伏的剪影"。</p>
+        <p>这带来的体验是：同一张贴图在静止时提供法线级的明暗细节，在掠射时提供轮廓级的几何细节。表面感由此从"看起来有起伏"升级为"摸起来有起伏"。</p>
+
+        <h2 id="debug">六、调试顺序：把通道拆开看</h2>
+        <p>调材质最容易犯的错是把所有效果混在一起调。推荐这个顺序：</p>
+        <table>
+          <tr><th>步骤</th><th>看什么</th><th>怎么调</th></tr>
+          <tr><td>1. 只看法线</td><td>法线贴图本身（flat shading 预览）</td><td>高度缩放、模糊、Sobel 权重</td></tr>
+          <tr><td>2. 加颜色混合</td><td>过渡带是否自然</td><td>smoothstep 阈值 h0/h1、混合宽度</td></tr>
+          <tr><td>3. 加粗糙度映射</td><td>高光是否跟随坡度</td><td>slope_weight、映射曲线</td></tr>
+          <tr><td>4. 加轮廓</td><td>掠射角边缘是否干净</td><td>覆盖率平滑、步进质量</td></tr>
+        </table>
+        <p class="note">每一步都在"单独验证一个通道"的状态下做，出问题才能定位到具体环节。混在一起调，只会陷入"调完这个那个又不对"的循环。</p>
+
+        <h2 id="summary">七、小结</h2>
+        <p>高度场决定的不只是表面起伏。它通过梯度重建法线、通过数值参与颜色混合、通过坡度控制粗糙度、通过求交影响轮廓——一张图，四个通道。理解这些关系之后，材质调试就不再是"碰运气调参数"，而是"知道哪张贴图该影响哪个环节"。把通道拆开观察，是让"表面感"可复现的最短路径。</p>
+
+        <h2 id="refs">参考</h2>
+        <ul class="refs">
+          <li>Sobel 边缘检测与法线重建（经典图像处理）</li>
+          <li>Substance Designer 高度图 → 法线/粗糙度工作流文档</li>
+          <li>视差映射与壳体方法（见同站《为什么 Shell SPOM 需要曲率感知》）</li>
+        </ul>
+
+        <a class="back" href="./index.html">← 返回随笔目录</a>
+      </article>
+
+      <footer><span>© 2026 YN</span><span>Real-time graphics · DCC · Web</span></footer>
+    </main>
+  </body>
+</html>

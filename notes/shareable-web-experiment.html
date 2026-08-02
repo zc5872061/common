@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="YN 技术随笔：把一个实验做成可分享的网页——关于加载、说明与控制的节奏，静态优先的技术选型，以及交互如何成为观察路径的一部分。" />
+    <title>把一个实验做成可分享的网页 · YN 技术随笔</title>
+    <style>
+      :root { --ink:#e9eeed; --muted:#91a39f; --line:rgba(220,233,229,.15); --accent:#9dd7c5; --deep:#071817; --panel:rgba(18,48,43,.32); }
+      * { box-sizing:border-box; }
+      html { scroll-behavior:smooth; }
+      body { margin:0; color:var(--ink); background:var(--deep); font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.75; }
+      a { color:inherit; text-decoration:none; }
+      main { min-height:100vh; padding:24px clamp(22px,5vw,72px); background:linear-gradient(140deg,#0b2925 0%,var(--deep) 58%); max-width:920px; margin:0 auto; }
+      header, footer { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+      nav { display:flex; gap:20px; } nav a:hover { color:var(--accent); }
+      .brand { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-weight:700; }
+      .hero { max-width:760px; padding:clamp(48px,9vh,86px) 0 30px; }
+      .eyebrow { margin:0 0 13px; color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+      h1 { margin:0; font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.05em; font-size:clamp(34px,6vw,58px); line-height:1.02; }
+      .intro { max-width:640px; margin:16px 0 0; color:#bbcbc7; font-size:14px; }
+      .doc { max-width:760px; }
+      h2 { font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.04em; font-size:clamp(22px,4vw,32px); margin:52px 0 14px; padding-top:18px; border-top:1px solid var(--line); }
+      h3 { font-family:Georgia,"Songti SC",serif; font-weight:400; font-size:18px; margin:26px 0 8px; color:#cfe6dd; }
+      p { color:#c3d3cf; font-size:14px; }
+      .note { border-left:2px solid var(--accent); padding:2px 0 2px 16px; color:var(--muted); font-size:13px; margin:14px 0; }
+      .eq { display:block; margin:14px 0; padding:13px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; font-family:"SF Mono",Consolas,Menlo,monospace; font-size:12.5px; color:#dff3ec; overflow-x:auto; white-space:pre; }
+      code { font-family:"SF Mono",Consolas,Menlo,monospace; font-size:12px; color:#dff3ec; background:var(--panel); padding:1px 5px; border-radius:5px; }
+      table { width:100%; border-collapse:collapse; margin:18px 0; font-size:12.5px; color:#c3d3cf; }
+      th, td { text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top; }
+      th { color:var(--accent); font-weight:700; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+      .tag { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 9px; font-size:10px; color:var(--muted); letter-spacing:.05em; margin-right:6px; }
+      .refs { font-size:12.5px; color:var(--muted); }
+      .refs li { margin:6px 0; }
+      ul.tight { font-size:14px; color:#c3d3cf; }
+      ul.tight li { margin:6px 0; }
+      footer { padding-top:24px; margin-top:40px; border-top:1px solid var(--line); letter-spacing:.03em; text-transform:none; }
+      .back { display:inline-block; margin-top:22px; color:var(--accent); font-size:11px; }
+      .kicker { color:var(--accent); font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="../index.html" aria-label="返回首页">YN</a>
+        <nav aria-label="页面导航"><a href="../index.html">← 返回主页</a><a href="./index.html">随笔目录</a></nav>
+      </header>
+
+      <section class="hero" aria-labelledby="title">
+        <p class="eyebrow">Field Notes · 04 · Web 工程</p>
+        <h1 id="title">把一个实验做成可分享的网页</h1>
+        <p class="intro">技术演示的目标不是"能跑"，而是"被看懂"。加载状态、操作提示和结果解释应该放在同一个节奏里；交互不是装饰，而是帮读者建立正确观察路径的说明文字。这篇记录把实验包装成可分享网页的取舍。</p>
+      </section>
+
+      <article class="doc">
+        <h2 id="why">一、为什么要"可分享"</h2>
+        <p>一个实验放在本地终端里跑，只有自己能看；可分享的网页带来三样东西：</p>
+        <ul class="tight">
+          <li><strong>反馈回路变短</strong>：把链接发出去，别人立刻能看到、能操作、能指出问题，比截图+录屏+解释高效得多。</li>
+          <li><strong>可复现性</strong>：固定版本、固定依赖，读者随时可以回到"当时的那个效果"，而不是依赖记忆。</li>
+          <li><strong>教学价值</strong>：一个能拖参数、能切换模式的页面，本身就是一份"会说话"的文档。</li>
+        </ul>
+        <p>所以"可分享"不只是部署问题，更是<strong>信息设计</strong>问题：读者拿到链接后，能不能在两分钟内知道"这是什么、在演示什么、该看哪里"。</p>
+
+        <h2 id="rhythm">二、三段式节奏：加载 · 操作 · 解释</h2>
+        <p>把页面拆成三个递进的层次，每一层都为下一层铺路：</p>
+        <table>
+          <tr><th>层次</th><th>回答的问题</th><th>具体做法</th></tr>
+          <tr><td>加载</td><td>"东西好了吗？"</td><td>进度提示、shader 编译等待、失败兜底提示，别让白屏</td></tr>
+          <tr><td>操作</td><td>"我能动什么？"</td><td>清晰的相机控制、参数滑杆、模式切换，且默认状态是最能说明问题的那个</td></tr>
+          <tr><td>解释</td><td>"我看到了什么？"</td><td>旁边或底部放简短说明，把"发生了什么"和"为什么重要"连起来</td></tr>
+        </table>
+        <p class="note">顺序不能反。读者还没看清画面就给一大段原理，会劝退；画面出来了却没有任何解释，读者只能靠猜。</p>
+
+        <h2 id="interaction">三、交互是观察路径，不是装饰</h2>
+        <p>好的演示控件不是"功能越多越好"，而是<strong>每个控件都指向一个值得观察的对比</strong>：</p>
+        <ul class="tight">
+          <li>开关切换（如"True Shell SPOM ↔ 普通方法"）让差异一目了然；</li>
+          <li>滑杆（粗糙度、高度缩放、曲率强度）让读者自己找到"临界值"在哪里；</li>
+          <li>默认参数选在"现象最明显"的位置，而不是"效果最漂亮"的位置。</li>
+        </ul>
+        <p>交互在这里的作用是<strong>引导注意力的移动</strong>：先让读者看到轮廓处的差异，再让他动手找原因。控件就是文章的"分页符"。</p>
+
+        <h2 id="static-first">四、静态优先的技术选型</h2>
+        <p>个人实验页面，第一原则是<strong>能少一层就少一层</strong>：</p>
+        <span class="eq">静态 HTML + 相对路径 + 原生 JavaScript
+= 无需构建、无需服务端、随处可放</span>
+        <ul class="tight">
+          <li><strong>相对路径</strong>：保证本地预览（file:// 或本地服务器）与线上 GitHub Pages 行为一致，不会因为绝对路径写死而断链。</li>
+          <li><strong>CDN 引用 + import map</strong>：第三方库（如 three.js）用 import map 固定版本，既不用打包，又能锁版本保证可复现。</li>
+          <li><strong>零构建</strong>：省掉 npm/打包器之后，改一版立刻刷新就能验证，迭代速度是实验阶段最值钱的东西。</li>
+        </ul>
+        <p class="note">代价是：没有打包器的 tree-shaking、没有类型检查、模块数量多时要手动管理。但实验阶段的收益（即改即看、无配置、易分享）远大于代价。</p>
+
+        <h2 id="deploy">五、本地与线上的同一套东西</h2>
+        <p>分享的最后一公里是部署。对这个仓库来说，一套文件同时服务于两种形态：</p>
+        <ul class="tight">
+          <li><strong>本地预览</strong>：<code>serve-local.py</code> / <code>start-local.bat</code> 起一个静态服务器，避免 file:// 协议下模块加载被浏览器拦截。</li>
+          <li><strong>线上发布</strong>：推送到 GitHub 的 main 分支，由 GitHub Pages 直接托管，URL 稳定、可长期分享。</li>
+        </ul>
+        <p>关键在于<strong>同一份源码两处运行</strong>：所有链接用相对路径、所有资源不依赖绝对地址，才能保证本地看到的就是线上看到的。分享出去的链接，永远是当前仓库状态的一个快照。</p>
+
+        <h2 id="fallback">六、别忘了兜底</h2>
+        <p>实验页面最容易翻车的地方往往不是功能，而是环境差异：</p>
+        <ul class="tight">
+          <li><strong>WebGL 上下文丢失 / 不支持</strong>：给一句明确的提示，而不是黑屏。</li>
+          <li><strong>移动端</strong>：触屏没有 hover，控件要能点；视口小，参数面板要能收起。</li>
+          <li><strong>弱网/缓存</strong>：CDN 资源加固定版本号，避免更新后读到旧缓存。</li>
+          <li><strong>reduce-motion</strong>：尊重用户的减少动效偏好，别让转场动画成为负担。</li>
+        </ul>
+        <p>兜底不是"额外工作"，而是"读者体验的一部分"。一个在别人设备上正常显示的实验，才真正完成了分享。</p>
+
+        <h2 id="summary">七、小结</h2>
+        <p>把一个实验做成可分享的网页，本质是把"我做的"翻译成"你能看懂的"。三段式节奏让读者按图索骥；交互控件指向值得观察的对比；静态优先的选型让维护和迭代足够轻。技术细节先被看懂，才谈得上被深入研究——页面只是载体，观察路径才是内容。</p>
+
+        <h2 id="refs">参考</h2>
+        <ul class="refs">
+          <li>GitHub Pages 文档 —— 静态站点托管与自定义域名</li>
+          <li>three.js import map 与 ES Modules 使用指南</li>
+          <li>W3C prefers-reduced-motion 规范</li>
+        </ul>
+
+        <a class="back" href="./index.html">← 返回随笔目录</a>
+      </article>
+
+      <footer><span>© 2026 YN</span><span>Real-time graphics · DCC · Web</span></footer>
+    </main>
+  </body>
+</html>
