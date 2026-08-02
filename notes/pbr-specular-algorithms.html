@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="YN 技术随笔：PBR 高光（镜面反射）算法的系统性梳理，涵盖 NDF、几何项、菲涅尔、多重散射、各向异性、布料、清漆、区域光与高光抗锯齿。" />
+    <title>PBR 高光算法综述 · YN 技术随笔</title>
+    <style>
+      :root { --ink:#e9eeed; --muted:#91a39f; --line:rgba(220,233,229,.15); --accent:#9dd7c5; --deep:#071817; --panel:rgba(18,48,43,.32); }
+      * { box-sizing:border-box; }
+      html { scroll-behavior:smooth; }
+      body { margin:0; color:var(--ink); background:var(--deep); font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.75; }
+      a { color:inherit; text-decoration:none; }
+      main { min-height:100vh; padding:24px clamp(22px,5vw,72px); background:linear-gradient(140deg,#0b2925 0%,var(--deep) 58%); max-width:920px; margin:0 auto; }
+      header, footer { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+      nav { display:flex; gap:20px; } nav a:hover { color:var(--accent); }
+      .brand { display:grid; width:30px; height:30px; place-items:center; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-weight:700; }
+      .hero { max-width:760px; padding:clamp(48px,9vh,86px) 0 30px; }
+      .eyebrow { margin:0 0 13px; color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+      h1 { margin:0; font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.05em; font-size:clamp(34px,6vw,58px); line-height:1.02; }
+      .intro { max-width:640px; margin:16px 0 0; color:#bbcbc7; font-size:14px; }
+      .doc { max-width:760px; }
+      h2 { font-family:Georgia,"Songti SC",serif; font-weight:400; letter-spacing:-.04em; font-size:clamp(22px,4vw,32px); margin:52px 0 14px; padding-top:18px; border-top:1px solid var(--line); }
+      h3 { font-family:Georgia,"Songti SC",serif; font-weight:400; font-size:18px; margin:26px 0 8px; color:#cfe6dd; }
+      p { color:#c3d3cf; font-size:14px; }
+      .note { border-left:2px solid var(--accent); padding:2px 0 2px 16px; color:var(--muted); font-size:13px; margin:14px 0; }
+      .eq { display:block; margin:14px 0; padding:13px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; font-family:"SF Mono",Consolas,Menlo,monospace; font-size:12.5px; color:#dff3ec; overflow-x:auto; white-space:pre; }
+      code { font-family:"SF Mono",Consolas,Menlo,monospace; font-size:12px; color:#dff3ec; background:var(--panel); padding:1px 5px; border-radius:5px; }
+      table { width:100%; border-collapse:collapse; margin:18px 0; font-size:12.5px; color:#c3d3cf; }
+      th, td { text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top; }
+      th { color:var(--accent); font-weight:700; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+      .tag { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 9px; font-size:10px; color:var(--muted); letter-spacing:.05em; margin-right:6px; }
+      .refs { font-size:12.5px; color:var(--muted); }
+      .refs li { margin:6px 0; }
+      ul.tight { font-size:14px; color:#c3d3cf; }
+      ul.tight li { margin:6px 0; }
+      footer { padding-top:24px; margin-top:40px; border-top:1px solid var(--line); letter-spacing:.03em; text-transform:none; }
+      .back { display:inline-block; margin-top:22px; color:var(--accent); font-size:11px; }
+      .kicker { color:var(--accent); font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="../index.html" aria-label="返回首页">YN</a>
+        <nav aria-label="页面导航"><a href="../index.html">← 返回主页</a><a href="./index.html">随笔目录</a></nav>
+      </header>
+
+      <section class="hero" aria-labelledby="title">
+        <p class="eyebrow">Field Notes · 04 · 实时图形</p>
+        <h1 id="title">PBR 高光算法综述</h1>
+        <p class="intro">高光（specular highlight）是 PBR 里最容易"看起来不对"的环节。它本质上是一个镜面 BRDF 乘以光照积分。本文把相关的分布函数、几何项、菲涅尔近似、多重散射补偿、各向异性与特殊材质、区域光近似、以及高光抗锯齿逐一梳理，尽量给出公式、作者与适用场景。</p>
+      </section>
+
+      <article class="doc">
+        <h2 id="framework">一、微表面理论框架</h2>
+        <p>现代实时 PBR 的镜面项几乎都建立在 <strong>Torrance–Sparrow (1967)</strong> 微表面模型上，并由 <strong>Cook–Torrance (1982)</strong> 推广到渲染。其核心假设：宏观表面由大量朝向随机的微小镜面（微平面）组成，只有法线恰好等于半程向量 <code>h = normalize(v + l)</code> 的微平面才会把视线 <code>v</code> 反射到光源 <code>l</code>。</p>
+        <p>标准 Cook–Torrance 镜面 BRDF：</p>
+        <span class="eq">f_spec(v, l) = D(h) · F(v, h) · G(v, l)
+              ─────────────────────────────
+                  4 · (n·v) · (n·l)</span>
+        <p>三个因子分别负责：<strong>D</strong>（法线分布，决定高光形状与锐度）、<strong>F</strong>（菲涅尔，决定掠射角增亮与金属色调）、<strong>G</strong>（几何遮蔽/阴影，决定边缘能量守恒）。下面逐个展开。约定：<code>n</code> 为宏观法线，<code>h</code> 为半程向量，<code>α</code> 通常取 <code>roughness²</code>（Disney / glTF / UE4 约定）。</p>
+
+        <h2 id="ndf">二、法线分布函数 D（NDF）</h2>
+        <p class="note">D 是"高光算法"差异最大的地方。一个合理的 NDF 需要满足归一化：∫ D(h) (n·h) dh = 1。粗糙度越高，分布越宽、高光越大越暗；越低则越锐利。</p>
+
+        <h3>2.1 Phong NDF</h3>
+        <p>最早期的纯经验模型（Phong 1973 / Blinn 1977 用指数近似）。其对应的"分布形式"（Westin 1992 给出）为：</p>
+        <span class="eq">D_Phong(h) = (α + 2) / (2π) · (n·h)^α</span>
+        <p>简单但能量不守恒，且高光尾部偏长，现代实时管线基本不用，仅作历史对照。</p>
+
+        <h3>2.2 Beckmann (1963)</h3>
+        <p>来自光学粗糙度理论，被 Cook–Torrance 最早采用，几何意义清晰：</p>
+        <span class="eq">D_Beckmann(h) = 1 / (π · α² · (n·h)⁴)
+                 · exp( −( (n·h)² − 1 ) / ( α² · (n·h)² ) )</span>
+        <p>高光比 GGX 更"紧"，长尾衰减更快，但缺乏 realistic 的掠射展宽。离线渲染曾常用。</p>
+
+        <h3>2.3 GGX / Trowbridge–Reitz（2007）</h3>
+        <p><strong>实时 PBR 的事实标准</strong>（Walter et al. 2007）。相比 Beckmann，它在高光边缘有更长的"拖尾"，更贴近真实材质在掠射角的表现：</p>
+        <span class="eq">D_GGX(h) = α² / ( π · ( (n·h)² · (α² − 1) + 1 )² )</span>
+        <p>这是 glTF、Filament、UE4、Unity（Standard/URP）默认使用的 NDF。其长尾是物理上更正确的高光衰减来源。</p>
+
+        <h3>2.4 GTR —— 广义 Trowbridge–Reitz（Burley 2012）</h3>
+        <p>Disney 提出的可调形状分布，用一个指数 <code>γ</code> 控制尾部：</p>
+        <span class="eq">D_GTR(h) = c / ( 1 + (n·h)²·(α² − 1) )^γ</span>
+        <p><code>γ = 2</code> 退化为 GGX；<code>γ = 1</code> 近似 Beckmann；<code>γ</code> 更小则尾部更长。用于需要"宽而柔"高光的材质（如某些塑料、漆面）。</p>
+
+        <h3>2.5 各向异性 GGX</h3>
+        <p>拉丝金属、光盘、织物等需要沿两个切向不同的粗糙度 <code>αx</code>、<code>αy</code>（Neubelt & Pettineo 2010）：</p>
+        <span class="eq">D_aniso(h) = 1 / ( π · αx · αy )
+   ─────────────────────────────────────────────────────
+   ( (x·h)/αx )² + ( (y·h)/αy )² + (n·h)² )²</span>
+        <p>其中 <code>x, y</code> 为切空间基向量。高光变成拉长的椭圆。</p>
+
+        <h3>2.6 可见法线分布 VNDF 与采样（Heitz 2014/2018）</h3>
+        <p>实际着色/采样时更关心"从视线可见的微平面"，即 Visible Normal Distribution Function。Heitz 给出 GGX 的解析采样：先采样宏观可见法线，再映射到微平面，使重要性采样无偏且与 D·G 形式一致。这是现代实时与离线 GI 中高质量高光采样的基石。</p>
+
+        <h3>2.7 多重散射 GGX（Multiple-Scattering GGX）</h3>
+        <p>标准 GGX 假设单次反射，粗糙表面会把能量"漏"到内部多次反弹并最终丢失，导致高粗糙度发暗、去饱和。多重散射 GGX 把这部分能量补回（见第五节），视觉上粗糙金属更亮、保色。Unity、Filament 已采用预计算 LUT 实现。</p>
+
+        <h3>2.8 Charlie —— 布料 NDF（Burley 2015）</h3>
+        <p>针对织物纤维的细密高光，Charlie 用一个反向粗糙度参数 <code>α</code> 控制"绒感"衰减，比 GGX 在掠射角更亮、更柔，常与 sheen 颜色搭配表示天鹅绒/丝绸边缘光。详见 Burley《Extending the Disney BSDF》。</p>
+
+        <h2 id="geometry">三、几何项 G（遮蔽-阴影函数）</h2>
+        <p>G 修正微平面之间的相互遮挡，保证能量守恒（避免粗糙表面高光过亮）。常见形式：</p>
+
+        <h3>3.1 Smith 模型（1967）</h3>
+        <p>将 G 拆成视线、光线两个方向独立的 G1 相乘：<code>G(v,l) = G1(v) · G1(l)</code>，且 <code>G1(v) = 1 / (1 + Λ(v))</code>，Λ 由 NDF 决定。</p>
+
+        <h3>3.2 高度相关 Smith–GGX（实时默认）</h3>
+        <p>glTF / Filament 采用的高度相关合并形式（Hammon 优化），直接给出一个对称项：</p>
+        <span class="eq">G(v,l) = 0.5 / ( (n·l)·√((n·v)²·(1−α²)+α²)
+              + (n·v)·√((n·l)²·(1−α²)+α²) )</span>
+
+        <h3>3.3 Schlick–GGX 近似</h3>
+        <p>UE4 常用、计算更省的形式，用一个 k 参数近似 Smith：</p>
+        <span class="eq">G1(v) = (n·v) / ( (n·v)·(1 − k) + k ),
+   k = (roughness+1)² / 8   (直接光)
+   k = roughness² / 2        (环境光 IBL)</span>
+
+        <h3>3.4 其他</h3>
+        <p><strong>Kelemen–Szirmay-Kalos</strong>：把 G 与菲涅尔合并成 (v·h)(l·h) 形式，利于重要性采样；<strong>Neumann–Neumann</strong> 与 <strong>implicit</strong> ((n·l)(n·v)) 是廉价近似，能量略偏，仅用于低端。 </p>
+
+        <h2 id="fresnel">四、菲涅尔项 F</h2>
+        <p>F 决定"越接近掠射角越亮、越像镜子"，并赋予金属其本色高光。</p>
+
+        <h3>4.1 Schlick 近似（实时默认）</h3>
+        <span class="eq">F(v,h) = F0 + (1 − F0) · (1 − (v·h))^5</span>
+        <p><strong>F0</strong> 为垂直入射的反射率：电介质约 0.04（或由 IOR 算：<code>F0 = ((n−1)/(n+1))²</code>）；金属直接取 <strong>baseColor</strong>（金属度工作流中由 metalness 在 0.04 与 albedo 间插值）。</p>
+
+        <h3>4.2 Spherical Gaussian 菲涅尔（Lazarov 2013）</h3>
+        <p>避免幂运算，更便宜且曲线更贴合真实：</p>
+        <span class="eq">F(v,h) = F0 + (1 − F0) · 2^( −5.55473·(v·h) − 6.98316 )·(v·h)</span>
+
+        <h3>4.3 精确菲涅尔 / 分层菲涅尔</h3>
+        <p>离线用真实 Fresnel 方程（按偏振与 IOR 计算）；清漆/分层材质用"外层电介质菲涅尔 × 内层 BRDF"的组合。Lazanyi–Schlick 等改进修正了 Schlick 在中角度的偏差。</p>
+
+        <h2 id="ms">五、多重散射与能量补偿</h2>
+        <p>单散射 GGX 在粗糙时丢失能量（去饱和、变暗）。补偿方法：</p>
+        <ul class="tight">
+          <li><strong>Kulla–Conty (2017, Imageworks)</strong>：推导多次散射的解析近似，引入平均出射能量 E(μ) 与平均反照率 E_avg，补回丢失的彩色能量。离线/电影级常用。</li>
+          <li><strong>Fdez-Aguera (2020)</strong>：给出更简洁、可实时拟合的多重散射补偿项，用少量拟合参数即可逼近 Kulla–Conty。</li>
+          <li><strong>Turquin (2020)</strong>：基于分层思想的"近似多次散射"方案。</li>
+        </ul>
+        <p class="note">经验结论：粗糙度 < 0.3 时单散射足够；粗糙度越大，未补偿的 GGX 越偏暗、偏灰，金属尤其明显。</p>
+
+        <h2 id="aniso-special">六、各向异性与特殊材质</h2>
+        <table>
+          <tr><th>材质</th><th>NDF / 方案</th><th>要点</th></tr>
+          <tr><td>拉丝金属</td><td>各向异性 GGX（2.5）</td><td>αx ≠ αy，高光呈椭圆拉伸</td></tr>
+          <tr><td>通用各向异性</td><td>Ward (1992) / Ashikhmin–Shirley (2000)</td><td>早期各向异性模型，能量不严格守恒</td></tr>
+          <tr><td>Shifted GGX</td><td>Heitz (2015)</td><td>多个 GGX 波瓣偏移相加，模拟复杂各向异性</td></tr>
+          <tr><td>布料 / 绒</td><td>Charlie / Disney Sheen</td><td>掠射角亮而柔的"绒边"高光</td></tr>
+          <tr><td>头发</td><td>Marschner (2003) / SGGX (2016)</td><td>用纵向+横向散射，非标准微表面</td></tr>
+        </table>
+
+        <h2 id="clearcoat">七、清漆层与分层（Clearcoat）</h2>
+        <p>汽车漆、木料、塑料常在基础高光上叠一层薄清漆。<strong>Disney / glTF Clearcoat</strong> 用一个独立的、固定的窄 GGX 波瓣（clearcoat roughness ≈ 0.1）叠加在最上层，外层菲涅尔用固定的 IOR≈1.5（F0≈0.04），底层再套普通镜面 BRDF。分层会多次应用菲涅尔，是车漆"双层反光"的来源。</p>
+
+        <h2 id="arealight">八、区域光与实时积分</h2>
+        <p>真实光源是面（面光、聚光、管光），直接套点光公式会出错。常见实时近似：</p>
+        <ul class="tight">
+          <li><strong>Split-Sum（Karis / UE4 2013）</strong>：把环境光照积分离散为"预积分 BRDF LUT（按 roughness、n·v 查表）× 预滤波环境贴图（mip chain）"，是 IBL 高光的标准做法。</li>
+          <li><strong>Representative Point（Karis）</strong>：把面光近似为一个"代表点"——球光取反射射线最近点、管光取最近线段点——再套点光高光公式，开销极低。</li>
+          <li><strong>LTC（Heitz 2016）</strong>：把 BRDF 波瓣近似为"线性变换余弦分布"，面光积分变成解析的、可加的，适合任意多边形面光，质量最高但成本也高。</li>
+        </ul>
+
+        <h2 id="aa">九、高光抗锯齿（Specular AA）</h2>
+        <p>高光对法线/粗糙度极其敏感，纹理压缩与 mip 会带来"火花/闪烁"。专门对策：</p>
+        <ul class="tight">
+          <li><strong>Toksvig (2005)</strong>：用 mip 中的法线方差估计有效粗糙度，把粗糙度"调宽"以吸收高频噪声。</li>
+          <li><strong>LEAN / CLEAN mapping（Olano & Baker 2010）</strong>：在贴图中存法线的一阶、二阶矩，重建局部法线分布并对 NDF 做展宽。</li>
+          <li><strong>Karis Specular AA（2014）</strong>：按屏幕空间法线变化率放大可见粗糙度，UE4 默认开启。</li>
+        </ul>
+
+        <h2 id="practical">十、实用选型参考</h2>
+        <table>
+          <tr><th>场景</th><th>推荐组合</th></tr>
+          <tr><td>通用实时（默认）</td><td>GGX + Smith-GGX + Schlick 菲涅尔（glTF / UE4 / Filament 同款）</td></tr>
+          <tr><td>粗糙金属保色</td><td>GGX + 多重散射补偿（Kulla–Conty / Fdez-Aguera）</td></tr>
+          <tr><td>拉丝 / 异性表面</td><td>各向异性 GGX</td></tr>
+          <tr><td>织物 / 绒感</td><td>GGX 基底 + Charlie/Sheen 叠加</td></tr>
+          <tr><td>车漆 / 漆面</td><td>基础 GGX + Clearcoat 层</td></tr>
+          <tr><td>面光高光</td><td>Split-Sum (IBL) / Representative Point / LTC (直接光)</td></tr>
+          <tr><td>高粗糙去闪烁</td><td>Toksvig / Specular AA 展宽粗糙度</td></tr>
+        </table>
+
+        <h2 id="refs">参考与延伸阅读</h2>
+        <ul class="refs">
+          <li>Torrance & Sparrow (1967) <em>Theory for Off-Specular Reflection</em></li>
+          <li>Cook & Torrance (1982) <em>A Reflectance Model for Computer Graphics</em></li>
+          <li>Walter et al. (2007) <em>Microfacet Models for Refraction through Rough Surfaces</em> (GGX)</li>
+          <li>Burley (2012/2015) <em>Physically-Based Shading at Disney</em> / <em>Extending the Disney BSDF</em> (GTR, Charlie)</li>
+          <li>Heitz (2014/2018) <em>Understanding the Masking-Shadowing Function</em> / <em>Sampling the GGX Distribution</em> (VNDF)</li>
+          <li>Karis (2013) <em>Real Shading in Unreal Engine 4</em> (Split-Sum, BRDF LUT)</li>
+          <li>Kulla & Conty (2017) <em>Revisiting Physically Based Shading at Imageworks</em> (Multi-scattering)</li>
+          <li>Fdez-Aguera (2020) <em>A Multiple-Scattering Microfacet Model</em></li>
+          <li>Heitz et al. (2016) <em>Linearly Transformed Cosines</em> (LTC)</li>
+          <li>Karis (2014) <em>Specular AA</em>；Toksvig (2005)；Olano & Baker (2010) LEAN/CLEAN</li>
+          <li>Google Filament 文档、glTF 2.0 / KHR_materials_clearcoat 规范</li>
+        </ul>
+
+        <a class="back" href="./index.html">← 返回随笔目录</a>
+      </article>
+
+      <footer><span>© 2026 YN</span><span>Real-time graphics · DCC · Web</span></footer>
+    </main>
+  </body>
+</html>
